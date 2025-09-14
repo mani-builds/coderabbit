@@ -1,0 +1,9 @@
+item_id,item_name,category,quantity_in_stock,reorder_level,supplier_id
+1,Laptop Pro 14,Electronics,25,10,101
+2,Wireless Mouse,Electronics,150,30,102
+3,Office Chair,Furniture,45,10,103
+4,Notebook A5,Stationery,500,100,104
+5,Standing Desk,Furniture,20,5,103
+6,USB-C Charger,Electronics,80,20,102
+7,Printer Ink Black,Office Supply,120,25,105
+8,Coffee Machine,Appliances,15,5,106

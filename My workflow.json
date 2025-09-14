@@ -1,0 +1,462 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 50
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -304,
+        -48
+      ],
+      "id": "8f2043d5-8496-431b-aeba-fa7295287d8f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10JbYdLIeeTOMUvW9xqNdcFy9NWNotmFI_OEKvEQ9T80",
+          "mode": "list",
+          "cachedResultName": "Inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10JbYdLIeeTOMUvW9xqNdcFy9NWNotmFI_OEKvEQ9T80/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1764554451,
+          "mode": "list",
+          "cachedResultName": "inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10JbYdLIeeTOMUvW9xqNdcFy9NWNotmFI_OEKvEQ9T80/edit#gid=1764554451"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -96,
+        -48
+      ],
+      "id": "b03ffd0b-947f-4694-a191-8d8b4e4f1431",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "K80Q3kG5IFAtC1Dk",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst result = items\n  .map((item) => item.json)\n  .filter((item) => item.quantity_in_stock <= item.reorder_level)\n  .map((item) => ({\n    supplier_id: item.supplier_id,\n    item_name: item.item_name,\n    count_needed: item.reorder_level - item.quantity_in_stock,\n  }));\n\nreturn result;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        -48
+      ],
+      "id": "597988a3-0f0e-49d0-a073-1c6ad2ee9da1",
+      "name": "Code in JavaScript",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "query": "SELECT \n  input1.supplier_id, \n  input1.item_name, \n  input1.count_needed, \n  input2.email,\n  input2.supplier_name\nFROM input1\ninner JOIN input2\n  ON input1.supplier_id = input2.supplier_id\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        464,
+        -32
+      ],
+      "id": "b11e3582-3b7f-4a48-bad5-f852630750f9",
+      "name": "Merge",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "15Ljdt7RG7dkH1VRBnOgczDJTivrblKnN-fKCaPoC3dQ",
+          "mode": "list",
+          "cachedResultName": "Suppliers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15Ljdt7RG7dkH1VRBnOgczDJTivrblKnN-fKCaPoC3dQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2035162564,
+          "mode": "list",
+          "cachedResultName": "suppliers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15Ljdt7RG7dkH1VRBnOgczDJTivrblKnN-fKCaPoC3dQ/edit#gid=2035162564"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        144
+      ],
+      "id": "bea883ad-c8c5-409e-8642-93ed4837c00f",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "K80Q3kG5IFAtC1Dk",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nconst supplierData = rows.map((row) => {\n  return {\n    supplier_id: row?.json?.supplier_id,\n    supplier_name: row?.json?.contact_name,\n    email: row?.json?.email,\n  };\n});\nreturn supplierData;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        144
+      ],
+      "id": "33588000-c68c-42b7-93bd-496dce3d55ee",
+      "name": "Code in JavaScript1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Purchase needed for  {{ $json.item_name }}",
+        "message": "=Dear {{ $json.supplier_name }}, we need to order {{ $json.count_needed }} of {{ $json.item_name }}, if you have these please give me the quote the total items?",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        -32
+      ],
+      "id": "a38e2192-1b06-49e0-8b12-bf80f7623858",
+      "name": "Send a message",
+      "webhookId": "d0dbabd0-a8cf-4dee-b0dc-b09338de8f27",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ll2wKwUXl7IkAzoR",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 5,
+        "filters": {
+          "labelIds": [
+            "UNREAD"
+          ],
+          "q": "=from:{{ $json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        752,
+        192
+      ],
+      "id": "1f87790b-5bdc-4604-a99c-79108b36dce5",
+      "name": "Get many messages",
+      "webhookId": "6c9fecb0-c7d8-4eaf-9607-a6d40a92eddd",
+      "alwaysOutputData": true,
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ll2wKwUXl7IkAzoR",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        336
+      ],
+      "id": "eece9f22-bd41-4b12-ab19-4fc9c64a8518",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize these emails. Each email has a subject and body:\n {{ $json.allEmails }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        192
+      ],
+      "id": "7de4aa85-db5c-475a-808b-afce47b2d450",
+      "name": "AI Agent",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        368
+      ],
+      "id": "21b65807-d713-4ff4-9eb3-7a0fe073ec77",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "aYHJk5baR2gtzxvH",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let summaryInput = items.map(item => {\n  return `Subject: ${item.json.Subject}\\nBody: ${item.json.snippet}`;\n}).join('\\n\\n');\n\nreturn [{ json: { allEmails: summaryInput } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        192
+      ],
+      "id": "779ed553-dd43-49e2-aa31-97af7c9fef76",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1e_wunw7MhRHl-CGkcDC1MArNmZlxNIhseZ_fg-EUTbM",
+          "mode": "list",
+          "cachedResultName": "Summary from n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e_wunw7MhRHl-CGkcDC1MArNmZlxNIhseZ_fg-EUTbM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e_wunw7MhRHl-CGkcDC1MArNmZlxNIhseZ_fg-EUTbM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Summary": "={{ $json.output }}"
+          },
+          "matchingColumns": [
+            "Summary"
+          ],
+          "schema": [
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1520,
+        192
+      ],
+      "id": "74dd7e3c-ef16-49b2-8e60-eb183e8ba070",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "K80Q3kG5IFAtC1Dk",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "e387754f-55ff-4bdb-85ba-4353685295e5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4e81110f5ded9f76501c4d8694a03782bf104b82248bc724989fee4a9d0286d4"
+  },
+  "id": "nqRoEWWMHWx5uwxZ",
+  "tags": []
+}

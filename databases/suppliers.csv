@@ -1,0 +1,7 @@
+supplier_id,supplier_name,contact_name,phone,email,location
+101,TechWorld Ltd.,Alice Johnson,555-101-1111,alice@techworld.com,"New York, NY"
+102,GadgetHub Inc.,Raj Patel,555-102-2222,raj@gadgethub.com,"Austin, TX"
+103,OfficeFurnish Co.,Maria Gomez,555-103-3333,maria@officefurnish.com,"Chicago, IL"
+104,PaperWorks Supplies,Tom Brown,555-104-4444,tom@paperworks.com,"Seattle, WA"
+105,InkMasters,Chen Wei,555-105-5555,chen@inkmasters.com,"San Jose, CA"
+106,BrewIt Coffee Systems,David Lee,555-106-6666,david@brewitcoffee.com,"Denver, CO"
